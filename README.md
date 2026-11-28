@@ -1,4 +1,4 @@
-# GAA Match Planner
+# Gaelic Games Match Planner
 
 A one-page planner for underage hurling and gaelic football coaches: keep a panel, tick who's here, set the formation, and get a fair substitution plan by quarter.
 
@@ -6,9 +6,13 @@ A one-page planner for underage hurling and gaelic football coaches: keep a pane
 
 - Everything is stored on your own phone (browser storage). No player data is uploaded or kept in this repository.
 - **Send to another phone** (share button) creates a link to your plan. They can save it to their Plans or replace their current plan with it.
-- **Load ClubZap RSVP report** reads a ClubZap RSVP `.csv` to build the panel or tick who's coming.
+- **Load RSVP report** reads an RSVP `.csv` exported from the club app (e.g. ClubZap) to build the panel or tick who's coming.
 
 To update the app, replace `index.html` and push to `main`.
+
+## Security
+
+Links and RSVP files come from other people, so everything read from them is treated as untrusted: names and other text are escaped before they're shown, player ids must be plain letters and digits, and `tests/security.test.js` loads booby-trapped links and files to check nothing runs. The page has no server, no logins and stores nothing online; data stays in each phone's browser.
 
 ## Test version
 
@@ -18,6 +22,7 @@ To update the app, replace `index.html` and push to `main`.
 
 Still in development (0.x). The bottom of the page shows the version and the commit it was published from, linked to that commit here. See [help.md](help.md) for how to use it.
 
+- **v0.11** — Renamed **Gaelic Games Match Planner**. Fewer brand names on the page ("RSVP report (.csv)", "Plan as text"). About line in the footer: a free coaching tool that stores nothing online. Security: player ids arriving in links are checked before use, and links can't change built-in object behaviour; tests with booby-trapped links and RSVP files. Google Search Console verification file added.
 - **v0.10** — Throw-in and meet-up times (meet-up defaults to 30 min before; shown on the Plan tab, picture and WhatsApp text; ClubZap start time fills throw-in). 📁 Plans moved to the title bar beside a labelled Share button. Wand reads Suggest team / Re-shuffle. Three-line B / 🔒 / ⏱ key. Start a new match moved into Saved plans. Saving blocked when there's nothing to save. Tap anywhere on a substitution row to tick it. UI polish: heading fonts, 40px tap targets, pitch badges no longer cover names, better outdoor contrast.
 - **v0.9** — **B now means rotation player:** B players share the bench places and everyone unmarked plays the whole match (when more are marked B than there are bench places; otherwise B starts on the bench and everyone rotates, with a warning). Live line on Here today shows how many B players share how many places. Warning when a B player gets under half a match. Removed the "On this phone" label and the Image button (use the share menu → Pitch as a picture).
 - **v0.8** — Picture is now the pitch exactly as on screen (heading, boxes with their sub/position-change lines, bench) for the period you're viewing; the separate Changes list and the Whole plan / All quarters options are gone. Opening a link no longer previews: choose **Save to Plans** (keeps your plan) or **Replace my current plan** (auto-saved first, ↶ to undo). Only players in the sender's plan are added to your panel. Screen and picture are drawn from the same data, with a test that their text matches.

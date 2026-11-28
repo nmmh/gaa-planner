@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GAA Match Planner</title>
+<title>Gaelic Games Match Planner</title>
+<meta name="description" content="A free coaching tool for underage hurling and gaelic football mentors: pick a team, plan fair substitutions and share the plan. Stores nothing online.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -143,7 +144,8 @@ textarea{min-height:120px;resize:vertical}
 .rotline{background:#eef3f9;color:#24456f;border-radius:10px;padding:8px 10px;margin:-2px 0 8px}
 .testbadge{font-style:normal;font-family:Barlow,sans-serif;font-size:11px;font-weight:800;background:var(--off);color:#fff;border-radius:6px;padding:2px 6px;vertical-align:middle;letter-spacing:.5px}
 .hbtn{height:40px;min-height:40px;flex:none;white-space:nowrap}
-@media (max-width:420px){header h1 .g{display:none}header h1:has(.testbadge){font-size:18px}.hbtn{padding-left:10px;padding-right:10px}}
+@media (max-width:540px){header h1 .g{display:none}}
+@media (max-width:420px){header h1:has(.testbadge){font-size:18px}.hbtn{padding-left:10px;padding-right:10px}}
 .sharetxt{display:inline-flex;align-items:center;gap:6px}
 .tlbl{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
 .tlbl input{width:100%}
@@ -153,6 +155,7 @@ input[type=time]{border:1.5px solid var(--line);border-radius:10px;padding:10px 
 .tickrow{cursor:pointer;border-radius:10px}
 .tickrow:active{background:#f1f5ee}
 .btn:disabled{opacity:.45}
+.about{max-width:420px;margin:0 auto 6px;line-height:1.4}
 .tl{list-style:none;margin:0;padding:0}
 .tl > li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .tl > li:first-child{border-top:0}
@@ -227,9 +230,13 @@ const LINES=[
 const DEFAULT_FORM={7:[1,2,1,1,1,1],9:[1,2,2,1,2,1],11:[1,2,2,2,2,2],13:[1,3,2,2,2,3],15:[1,3,3,2,3,3]};
 const PRESETS={15:['1-3-3-2-3-3','1-3-3-3-3-2'],13:['1-3-2-2-2-3','1-2-3-2-3-2','1-3-3-2-2-2'],11:['1-2-2-2-2-2','1-2-3-1-3-1'],9:['1-2-2-1-2-1'],7:['1-2-1-1-1-1']};
 const SIDES={L:'Left',R:'Right',E:'Either'};
-const APP_VERSION='v0.10',REPO_URL='https://github.com/nmmh/gaa-planner';
+const APP_VERSION='v0.11',REPO_URL='https://github.com/nmmh/gaa-planner';
 let commitInfo=null;
 function verHtml(){
+  const about='<div class="about">A free coaching tool for hurling and gaelic football mentors. It stores nothing online — your panel and plans stay on your phone.</div>';
+  return about+verLinks();
+}
+function verLinks(){
   const help=`<a href="${REPO_URL}/blob/main/help.md" target="_blank" rel="noopener"><b>Help</b></a>`;
   if(commitInfo)return `${help} · <a href="${commitInfo.url}" target="_blank" rel="noopener">${APP_VERSION} · ${commitInfo.sha}</a> · ${commitInfo.date} · <a href="${REPO_URL}/commits/main" target="_blank" rel="noopener">history</a>`;
   return `${help} · <a href="${REPO_URL}/commits/main" target="_blank" rel="noopener">${APP_VERSION}</a>`;
@@ -271,14 +278,17 @@ function autoWindows(T,S){
 }
 function normPanel(p){
   p=p&&typeof p==='object'?p:{};
-  const players=Array.isArray(p.players)?p.players.filter(x=>x&&x.id&&typeof x.name==='string').map(x=>({
-    id:String(x.id),name:String(x.name).slice(0,60),
+  // ids go into the page's markup, so only plain letters, digits, - and _ are accepted (links come from other phones)
+  const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(v);
+  const players=Array.isArray(p.players)?p.players.filter(x=>x&&okId(x.id)&&typeof x.name==='string').map(x=>({
+    id:x.id,name:String(x.name).slice(0,60),
     lines:Array.isArray(x.lines)?x.lines.map(Number).filter(n=>n>=0&&n<=5):[],
     side:SIDES[x.side]?x.side:'E'})):[];
   return {players};
 }
 function normMatch(m){
   const d=defaultMatch();m=m&&typeof m==='object'?JSON.parse(JSON.stringify(m)):{};
+  ['__proto__','constructor','prototype'].forEach(k=>delete m[k]);
   const o=Object.assign(d,m);
   ['present','anchor','lock','sitOut','benchStart','late','injured','done','rsvp'].forEach(k=>{if(!o[k]||typeof o[k]!=='object'||Array.isArray(o[k]))o[k]={};});
   // v0.5: core (©) and per-quarter Off picks removed; "sits out Q1" becomes B again
@@ -802,7 +812,7 @@ async function buildImage(st){
     r.forEach(cp=>{const w=chipW(cp);ctx.globalAlpha=cp.late?.6:1;rr(ctx,x,y,w,32*k,16*k);ctx.fillStyle='#f4f1e3';ctx.fill();
       ctx.fillStyle='#14251a';ctx.font=`700 ${14*k}px Barlow, sans-serif`;ctx.textAlign='center';ctx.fillText(fitText(ctx,cp.t,w-16*k),x+w/2,y+21*k);ctx.textAlign='left';ctx.globalAlpha=1;x+=w+gap;});
     y+=32*k+6*k;});
-  ctx.fillStyle='#8a968c';ctx.font=`500 ${11*k}px Barlow, sans-serif`;ctx.fillText('GAA Match Planner',pad,H-10*k);
+  ctx.fillStyle='#8a968c';ctx.font=`500 ${11*k}px Barlow, sans-serif`;ctx.fillText('Gaelic Games Match Planner',pad,H-10*k);
   return c;
 }
 async function openImage(){
@@ -888,7 +898,7 @@ document.addEventListener('focusout',()=>{setTimeout(()=>{if(pendingRender){pend
 function render(){
   if(!ui.tab)ui.tab=state.panel.players.length?(Object.keys(state.match.present).length?'plan':'match'):'panel';
   const v=ui.tab==='panel'?panelView():ui.tab==='match'?matchView():planView();
-  $('#app').innerHTML=`<header><h1><span class="ttl"><i class="g">GAA </i><span>Match Planner</span></span>${IS_TEST?'<em class="testbadge">TEST</em>':''}</h1>${syncPill()}<button class="btn alt sm hbtn" data-a="plans" aria-label="Saved plans">📁 Plans</button><button class="btn sm hbtn sharetxt" data-a="shareMenu" aria-label="Share"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>Share</button></header><main>${v}</main><footer class="ver">${verHtml()}</footer>${navView()}${sheetView()}`;
+  $('#app').innerHTML=`<header><h1><span class="ttl"><i class="g">Gaelic Games </i><span>Match Planner</span></span>${IS_TEST?'<em class="testbadge">TEST</em>':''}</h1>${syncPill()}<button class="btn alt sm hbtn" data-a="plans" aria-label="Saved plans">📁 Plans</button><button class="btn sm hbtn sharetxt" data-a="shareMenu" aria-label="Share"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2" fill="none"/></svg>Share</button></header><main>${v}</main><footer class="ver">${verHtml()}</footer>${navView()}${sheetView()}`;
 }
 function navView(){
   const pc=state.panel.players.length;
@@ -925,7 +935,7 @@ function panelView(){
       <div class="lbl">Side</div>
       <div class="chips">${sideChips(ui.addSide,'addSide')}</div>
       <button class="btn wide" style="margin-top:12px" data-a="addPlayer">Add to panel</button>
-      <div class="lbl" style="margin-top:18px">Or import a ClubZap RSVP report</div>
+      <div class="lbl" style="margin-top:18px">Or import an RSVP report (.csv)</div>
       <label class="btn alt wide" style="display:block;text-align:center">Choose RSVP report (.csv)<input type="file" accept=".csv,text/csv,text/plain" data-f="rsvpPanel" hidden></label>
       <p class="small muted" style="margin:6px 0 0">Adds anyone not already on the panel — nobody is removed.</p>
       ${ui.panelMsg?`<div class="warnbox" style="margin-bottom:0">${ui.panelMsg}</div>`:''}
@@ -937,7 +947,7 @@ function panelView(){
     </div>`;
   }
   if(!ps.length){
-    h+=`<div class="empty-state"><div class="big">No players yet</div>Tap <b>+ Add player(s)</b> to add them or import a ClubZap RSVP report.<br><br><button class="btn alt sm" data-a="sample">Load a sample squad</button> to try it out.</div>`;
+    h+=`<div class="empty-state"><div class="big">No players yet</div>Tap <b>+ Add player(s)</b> to add them or import an RSVP report (.csv).<br><br><button class="btn alt sm" data-a="sample">Load a sample squad</button> to try it out.</div>`;
   }else{
     if(noPos)h+=`<div class="small muted" style="margin:0 0 4px">${noPos} without a position — tap ✎ to set where they play.</div>`;
     h+='<ul class="plist">'+ps.map(p=>{
@@ -1004,9 +1014,9 @@ function matchView(){
   </div>`;
   h+=`<div class="card"><h2><span class="counter">${here}</span> here <span class="muted small">of ${ps.length}</span><span class="sp"></span>
       <button class="btn alt sm" data-a="allIn">All</button><button class="btn alt sm" data-a="allOut">None</button></h2>
-      <label class="btn alt wide" style="display:block;text-align:center;margin-bottom:8px">📋 Load ClubZap RSVP report (night before)<input type="file" accept=".csv,text/csv,text/plain" data-f="rsvpMatch" hidden></label>
+      <label class="btn alt wide" style="display:block;text-align:center;margin-bottom:8px">📋 Load RSVP report (.csv, night before)<input type="file" accept=".csv,text/csv,text/plain" data-f="rsvpMatch" hidden></label>
       ${ui.rsvpMsg?`<div class="warnbox" style="margin-top:0">${ui.rsvpMsg}</div>`:''}
-      <details ${ui.availOpen?'open':''} style="margin:0 0 10px"><summary data-a="availToggle">Paste an availability list (ClubZap, WhatsApp…)</summary>
+      <details ${ui.availOpen?'open':''} style="margin:0 0 10px"><summary data-a="availToggle">Paste an availability list</summary>
         <p class="small muted">One name per line or separated by commas. Ticks exactly these players and unticks everyone else.</p>
         <textarea data-f="avail" placeholder="Paste names here">${esc(ui.avail||'')}</textarea>
         <button class="btn wide" style="margin-top:8px" data-a="availApply">Tick these players</button>
@@ -1115,12 +1125,12 @@ function sheetView(){
     const canShare=!!(ui.imgFile&&navigator.canShare&&navigator.canShare({files:[ui.imgFile]}));
     body=`<p class="small muted" style="margin:0 0 10px">The pitch exactly as it shows for this period. Pick another period above the pitch to picture that one — Q1 shows every later change in the boxes.</p>
       <img src="${S.url}" alt="Pitch plan" style="width:100%;border-radius:10px;display:block;box-shadow:0 1px 4px rgba(0,0,0,.15)">
-      <div class="row" style="margin-top:10px">${canShare?`<button class="btn grow" data-a="imgShare">Share to WhatsApp…</button>`:`<span class="small muted grow">Press and hold the picture to save or share it.</span>`}<button class="btn alt" data-a="sheetClose">Close</button></div>`;
+      <div class="row" style="margin-top:10px">${canShare?`<button class="btn grow" data-a="imgShare">Share…</button>`:`<span class="small muted grow">Press and hold the picture to save or share it.</span>`}<button class="btn alt" data-a="sheetClose">Close</button></div>`;
   }else if(S.mode==='menu'){
     const it=(a,ic,t,d)=>`<button class="menuitem" data-a="${a}"><span class="mi-ic">${ic}</span><span><b>${t}</b><br><span class="small muted">${d}</span></span></button>`;
     body=it('send','📲','Send to another phone','A link to your plan. They can save it to their Plans or use it instead of theirs')
       +it('image','📷','Pitch as a picture','The pitch as it shows now, with the opposition and date')
-      +it('whatsapp','💬','Plan as WhatsApp text','Starting team, who\'s off each quarter, subs and minutes')
+      +it('whatsapp','💬','Plan as text','Starting team, who\'s off each quarter, subs and minutes')
       +it('copyPanel','📋','Panel list','Names and positions — paste into Add player(s) on another phone')
       +it('pasteOpen','⬇️','Load from a link','Paste a link another mentor sent you')
       +`<button class="btn alt wide" style="margin-top:8px" data-a="sheetClose">Close</button>`;
@@ -1209,7 +1219,7 @@ function loadFromHash(){
   try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
 }
 
-/* ---------- RSVP report (ClubZap CSV) ---------- */
+/* ---------- RSVP report (CSV export from the club app) ---------- */
 function parseCSV(text){
   const rows=[];let row=[],cell='',q=false;text=String(text).replace(/^﻿/,'');
   for(let i=0;i<text.length;i++){const c=text[i];
@@ -1478,7 +1488,7 @@ function act(a,el){
     case 'undoAll':M.moves=[];ui.sel=null;persist('match');toast('Back to the suggested plan');break;
     case 'clearBad':{const P=simulate();M.moves=M.moves.filter(m=>!P.moveBad[m.id]);persist('match');break;}
     case 'done':if(M.done[v])delete M.done[v];else M.done[v]=true;persist('match');break;
-    case 'whatsapp':copyText(whatsappText(),'Plan for WhatsApp','Copy this and paste it into the mentors group. A screenshot of this page works too.');return;
+    case 'whatsapp':copyText(whatsappText(),'Plan as text','Copy this and paste it into the mentors group chat.');return;
     case 'sheetCopy':{const ta=$('#sheetText');if(ta){ta.focus();ta.select();}try{navigator.clipboard.writeText(ui.sheet.text).then(()=>toast('Copied'),()=>toast('Text selected — use Copy'));}catch(e){toast('Text selected — use Copy');}return;}
     case 'sheetClose':ui.sheet=null;ui.pending=null;ui.incoming=null;break;
     case 'send':sendToPhone();return;
@@ -1517,7 +1527,7 @@ function onChange(e){
   else if(f==='throwIn'){M.throwIn=el.value||'';if(M.meetAuto)M.meetUp=addMins(M.throwIn,-30);persist('match');render();}
   else if(f==='meetUp'){M.meetUp=el.value||'';M.meetAuto=!M.meetUp;if(M.meetAuto)M.meetUp=addMins(M.throwIn,-30);persist('match');render();}
   else if(f==='rsvpPanel'||f==='rsvpMatch'){readFile(el,txt=>{const r=parseRSVP(txt);
-    if(!r||!r.people.length){toast("That doesn't look like a ClubZap RSVP report");return;}
+    if(!r||!r.people.length){toast("That doesn't look like an RSVP report");return;}
     if(f==='rsvpPanel')ui.panelMsg=applyRSVP(r,false);else ui.rsvpMsg=applyRSVP(r,true);render();});}
   else if(f==='winNew'){const t=Math.round(+el.value*2)/2;if(t>0&&t<M.half*2&&!M.windows.includes(t)){M.windows.push(t);persist('match');}render();}
   else if(f==='late'){const t=Math.round(+el.value);if(el.value===''||!(t>0))delete M.late[id];else M.late[id]=t;persist('match');render();}

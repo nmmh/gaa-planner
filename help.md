@@ -1,4 +1,4 @@
-# GAA Match Planner – Help
+# Gaelic Games Match Planner – Help
 
 **Remember: no plan survives first contact**
 Use this tool to trial, visualize and share plans with fellow coaches. 
@@ -28,17 +28,17 @@ Everything is saved on your own phone. Nothing is uploaded unless you send a lin
 - The list shows your whole panel. Tap **✎** to change a player's name, positions or side, or to remove them.
 - **+ Add player(s)** opens three ways to add players:
   - Type one player's name and tap their positions (GK, FB, HB, MID, HF, FF) and side.
-  - **Import a ClubZap RSVP report (.csv).** Anyone not already on the panel is added. Nobody is removed.
+  - **Import an RSVP report (.csv)** exported from your club's app (for example ClubZap). Anyone not already on the panel is added. Nobody is removed.
   - Paste a list, one player per line, such as `Seán Murphy, HF MID, L`.
 - Players marked **no position** still play, but the wand can't place them well. Set their positions first.
 
 ## 2. Here today
 
 - **Opposition and date** appear on the plan and on the picture.
-- **Throw-in** and **meet-up** times: meet-up fills in half an hour before throw-in. Change it if you need to, or clear it to go back to the default. Both times show on the Plan tab, the picture and the WhatsApp text.
+- **Throw-in** and **meet-up** times: meet-up fills in half an hour before throw-in. Change it if you need to, or clear it to go back to the default. Both times show on the Plan tab, the picture and the plan as text.
 - **Half length** and **change times**: tap **Quarters** for changes at each quarter. You can also add your own times.
 - **Subs allowed** is **No limit** by default. Choose **Set a limit** if your competition caps substitutions.
-- **Who's here:** tick players as they arrive. **Load ClubZap RSVP report** the night before ticks everyone who said they're attending and marks the rest "no reply". It also fills in the opposition, date and throw-in time. Adjust it on the day.
+- **Who's here:** tick players as they arrive. **Load RSVP report (.csv)** the night before ticks everyone who said they're attending and marks the rest "no reply". It also fills in the opposition, date and throw-in time. Adjust it on the day.
 - For each player who's here:
   - **B**: a rotation player. B players share the bench time, and everyone not marked B plays the whole match.
     - Example: 14 here for 13 places with changes each quarter, so one player sits out each quarter. Mark 4 players B and each sits out one quarter (37½ minutes each). Mark 3 and one of them sits out twice. Mark 2 and they get half a match each.
@@ -71,12 +71,12 @@ Everything is saved on your own phone. Nothing is uploaded unless you send a lin
 
 ## 4. Sharing
 
-- **Pitch as a picture** (in the **Share** menu, top right) makes a picture of the pitch exactly as it shows on screen for the period you're looking at. It includes the opposition, date, team size, match length, throw-in and meet-up times at the top, and every box with any subs or position changes underneath the player's name. The bench is included; the 🪄 and ↶ ↷ buttons are left out. Share it straight to WhatsApp. It's view-only, so it never changes anyone else's plan.
+- **Pitch as a picture** (in the **Share** menu, top right) makes a picture of the pitch exactly as it shows on screen for the period you're looking at. It includes the opposition, date, team size, match length, throw-in and meet-up times at the top, and every box with any subs or position changes underneath the player's name. The bench is included; the 🪄 and ↶ ↷ buttons are left out. Share it straight to your mentors' group chat. It's view-only, so it never changes anyone else's plan.
   - On **Q1**, each box lists every later change, such as "Q3 Fionn Ryan". That one picture explains the whole plan.
   - Pick another period above the pitch first to picture the team at that point, which is handy at half-time.
 - The **Share** button (top right of the page) also has:
   - **Send to another phone:** a link to your plan. When another mentor opens it they choose **Save to Plans**, which keeps their own plan, or **Replace my current plan**, which auto-saves theirs first so ↶ brings it back. Players are matched by name. Anyone in the plan who's missing from their panel is added, and nobody is removed.
-  - **Plan as WhatsApp text**
+  - **Plan as text**
   - **Panel list**
   - **Load from a link**
 
