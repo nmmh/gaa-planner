@@ -30,7 +30,8 @@ test('links from older versions still open (no stored plan, © and Off picks mig
   // shape of a v0.4 setup: core, per-quarter sit-outs and pitch adjustments, no stored line-ups
   a.run(`state.match.anchor={[${JSON.stringify(ids[0])}]:true};state.match.sitOut={[${JSON.stringify(ids[2])}]:{0:true},[${JSON.stringify(ids[3])}]:{2:true}};
     state.match.moves=[{id:'m1',t:0,a:${JSON.stringify(ids[4])},b:${JSON.stringify(ids[5])}}];delete state.match.plan;`);
-  const code=await a.run('encodeState()');
+  // build the link the way older versions did: the whole panel and match, uncompressed
+  const code='j'+Buffer.from(a.run('JSON.stringify({v:1,panel:state.panel,match:state.match})')).toString('base64').replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
   const b=loadApp();const d=await b.run(`decodeState(${JSON.stringify(code)}).then(x=>JSON.stringify(x))`);
   const m=JSON.parse(d).match;
   assert.deepEqual(m.anchor,{});assert.deepEqual(m.sitOut,{});assert.deepEqual(m.moves,[]);assert.equal(m.plan,null);

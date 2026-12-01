@@ -156,6 +156,10 @@ input[type=time]{border:1.5px solid var(--line);border-radius:10px;padding:10px 
 .tickrow:active{background:#f1f5ee}
 .btn:disabled{opacity:.45}
 .about{max-width:420px;margin:0 auto 6px;line-height:1.4}
+.newmatch{display:flex;align-items:center;gap:8px;background:#fff;border-radius:var(--r);padding:8px 10px 8px 14px;margin:10px 0 0;box-shadow:0 1px 0 var(--line)}
+.foldhead{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;background:none;padding:12px 14px;min-height:44px;text-align:left;font-size:15px}
+.foldhead .chev{color:var(--muted);font-size:14px}
+a.menuitem{text-decoration:none;color:inherit}
 .tl{list-style:none;margin:0;padding:0}
 .tl > li{display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .tl > li:first-child{border-top:0}
@@ -230,14 +234,15 @@ const LINES=[
 const DEFAULT_FORM={7:[1,2,1,1,1,1],9:[1,2,2,1,2,1],11:[1,2,2,2,2,2],13:[1,3,2,2,2,3],15:[1,3,3,2,3,3]};
 const PRESETS={15:['1-3-3-2-3-3','1-3-3-3-3-2'],13:['1-3-2-2-2-3','1-2-3-2-3-2','1-3-3-2-2-2'],11:['1-2-2-2-2-2','1-2-3-1-3-1'],9:['1-2-2-1-2-1'],7:['1-2-1-1-1-1']};
 const SIDES={L:'Left',R:'Right',E:'Either'};
-const APP_VERSION='v0.11',REPO_URL='https://github.com/nmmh/gaa-planner';
+const APP_VERSION='v0.12',REPO_URL='https://github.com/nmmh/gaa-planner';
 let commitInfo=null;
 function verHtml(){
   const about='<div class="about">A free coaching tool for hurling and gaelic football mentors. It stores nothing online — your panel and plans stay on your phone.</div>';
   return about+verLinks();
 }
+const FEEDBACK_URL='https://forms.gle/TvwWX4Chmm14MZHz6';
 function verLinks(){
-  const help=`<a href="${REPO_URL}/blob/main/help.md" target="_blank" rel="noopener"><b>Help</b></a>`;
+  const help=`<a href="${FEEDBACK_URL}" target="_blank" rel="noopener"><b>Feedback</b></a> · `+`<a href="${REPO_URL}/blob/main/help.md" target="_blank" rel="noopener"><b>Help</b></a>`;
   if(commitInfo)return `${help} · <a href="${commitInfo.url}" target="_blank" rel="noopener">${APP_VERSION} · ${commitInfo.sha}</a> · ${commitInfo.date} · <a href="${REPO_URL}/commits/main" target="_blank" rel="noopener">history</a>`;
   return `${help} · <a href="${REPO_URL}/commits/main" target="_blank" rel="noopener">${APP_VERSION}</a>`;
 }
@@ -343,7 +348,7 @@ function buildSlots(form){
 
 /* ---------- starting team ---------- */
 // B = rotation players. They share the bench places; everyone unmarked plays the whole match.
-// If no more players are marked B than there are bench places, B falls back to "starts on the bench"
+// If no more players are marked S (sub) than there are bench places, S falls back to "starts on the bench"
 // and everyone rotates, so nobody is left on the bench all match.
 function rotationRule(M,present,slotsN){
   const avail=present.filter(p=>{const v=M.injured[p.id];return v===undefined||v===null||v===''||+v>0;});
@@ -661,8 +666,8 @@ function derive(){
   const starters=L[0];
   if(present.length){
     const R=rotationRule(M,present,slots.length);
-    if(R.fallback)warnings.push(`${R.bN} marked B but ${R.benchN} must sit out each period, so B players start on the bench and everyone rotates. Mark more than ${R.benchN} as B to choose who shares the bench.`);
-    if(plan&&R.active){const low=present.filter(p=>M.benchStart[p.id]&&mins[p.id]<T/2);if(low.length)warnings.push(`B players under half a match: ${low.map(p=>esc(shortName(p.name))+' '+fm(mins[p.id])+"'").join(', ')}. Mark more players B to share it out.`);}
+    if(R.fallback)warnings.push(`${R.bN} marked S but ${R.benchN} must sit out each period, so S players start on the bench and everyone rotates. Mark more than ${R.benchN} as S to choose who shares the bench.`);
+    if(plan&&R.active){const low=present.filter(p=>M.benchStart[p.id]&&mins[p.id]<T/2);if(low.length)warnings.push(`Subs (S) under half a match: ${low.map(p=>esc(shortName(p.name))+' '+fm(mins[p.id])+"'").join(', ')}. Mark more players S to share it out.`);}
     if(!present.some(p=>(p.lines||[]).includes(0)))warnings.push('Nobody here is listed as a goalkeeper.');
     if(plan){const never=present.filter(p=>!mins[p.id]&&!(injAt(p.id)!==null&&injAt(p.id)<=0));if(never.length)warnings.push(`Doesn't get on: ${never.map(p=>esc(shortName(p.name))).join(', ')}.`);
       const subs=timeline.reduce((n,e)=>n+e.items.filter(i=>i.kind==='sub'||i.kind==='fill').length,0);
@@ -904,7 +909,7 @@ function navView(){
   const pc=state.panel.players.length;
   const here=state.panel.players.filter(p=>state.match.present[p.id]).length;
   const b=(k,big,lab)=>`<button data-a="tab" data-v="${k}" class="${ui.tab===k?'on':''}"><b>${big}</b>${lab}</button>`;
-  return `<nav class="tabs"><div class="in">${b('panel',pc,'Panel')}${b('match',here,'Here today')}${b('plan','▶','Plan')}</div></nav>`;
+  return `<nav class="tabs"><div class="in">${b('panel',pc,'Panel')}${b('match',here,'Match setup')}${b('plan','▶','Plan')}</div></nav>`;
 }
 function posTags(p){
   if(!(p.lines||[]).length)return `<span class="tag" style="background:#fdecc8;color:#7a5200">no position</span>`+(p.side&&p.side!=='E'?` <span class="tag s">${p.side}</span>`:'');
@@ -946,7 +951,10 @@ function panelView(){
       </details>
     </div>`;
   }
+  if(ps.length&&ui.confirmRemoveAll)h+=`<div class="warnbox" style="margin-top:0"><b>Remove all ${ps.length} players?</b> Saved plans keep their own copy, and you can restore them straight afterwards.<div class="row" style="margin-top:8px"><button class="btn alt sm" data-a="removeAllNo">Cancel</button><button class="btn warn sm" data-a="removeAllYes">Remove all</button></div></div>`;
   if(!ps.length){
+    const bk=panelBackup();
+    if(bk)h+=`<div class="warnbox" style="margin-top:0">Removed ${bk.players.length} players. <button class="btn alt sm" data-a="restorePanel">Restore them</button></div>`;
     h+=`<div class="empty-state"><div class="big">No players yet</div>Tap <b>+ Add player(s)</b> to add them or import an RSVP report (.csv).<br><br><button class="btn alt sm" data-a="sample">Load a sample squad</button> to try it out.</div>`;
   }else{
     if(noPos)h+=`<div class="small muted" style="margin:0 0 4px">${noPos} without a position — tap ✎ to set where they play.</div>`;
@@ -963,18 +971,21 @@ function panelView(){
       }
       return r+'</li>';
     }).join('')+'</ul>';
+    if(!ui.confirmRemoveAll)h+=`<div style="text-align:right;margin-top:10px"><button class="btn alt sm" data-a="removeAll">Remove all players</button></div>`;
   }
   return h+'</div>';
 }
+const PANEL_BK_KEY=LS_KEY+'-panel-backup';
+function panelBackup(){try{const b=JSON.parse(localStorage.getItem(PANEL_BK_KEY));return b&&Array.isArray(b.players)&&b.players.length?b:null;}catch(e){return null;}}
 
 function rotationLine(M,ps){
   const present=ps.filter(p=>M.present[p.id]);if(!present.length)return '';
   const R=rotationRule(M,present,buildSlots(M.form).length);
   let t;
   if(!R.benchN)t=`${present.length} here for ${buildSlots(M.form).length} places — nobody needs to sit out.`;
-  else if(R.active){const each=1-R.benchN/R.bN;t=`<b>${R.bN} B players share ${R.benchN} bench place${R.benchN>1?'s':''}</b> — about ${Math.round(each*100)}% of the match each. Everyone else plays it all.`;}
-  else if(R.fallback)t=`${R.benchN} must sit out each period. With ${R.bN} marked B they start on the bench and <b>everyone rotates</b> — mark more than ${R.benchN} to choose who shares the bench.`;
-  else t=`${R.benchN} must sit out each period. No B marked, so <b>everyone rotates</b>. Mark B on the players who should share the bench.`;
+  else if(R.active){const each=1-R.benchN/R.bN;t=`<b>${R.bN} subs (S) share ${R.benchN} bench place${R.benchN>1?'s':''}</b> — about ${Math.round(each*100)}% of the match each. Everyone else plays it all.`;}
+  else if(R.fallback)t=`${R.benchN} must sit out each period. With ${R.bN} marked S they start on the bench and <b>everyone rotates</b> — mark more than ${R.benchN} to choose who shares the bench.`;
+  else t=`${R.benchN} must sit out each period. No one marked S, so <b>everyone rotates</b>. Mark S on the players who should share the bench.`;
   return `<div class="rotline small">${t}</div>`;
 }
 function canSave(){const M=state.match;return !!M.plan||Object.keys(M.present).length>0;}
@@ -1000,7 +1011,8 @@ function matchView(){
   const M=state.match,ps=sortedPlayers();
   const here=ps.filter(p=>M.present[p.id]).length;
   const T=M.half*2;
-  let h=`<div class="card"><h2>Match</h2>
+  let h=`<div class="newmatch">${ui.confirmReset?`<span class="grow small"><b>Clear everything for a new match?</b><br>Your current plan is auto-saved first. The panel, settings and saved plans are kept.</span><button class="btn alt sm" data-a="resetNo">Cancel</button><button class="btn warn sm" data-a="resetYes">Clear</button>`:`<span class="grow small muted">Getting ready for another game?</span><button class="btn alt sm" data-a="reset">＋ New match</button>`}</div>
+  <div class="card"><h2>Match</h2>
     <div class="grid2"><input type="text" data-f="opp" placeholder="Opposition" value="${esc(M.opp)}"><input type="date" data-f="date" value="${esc(M.date)}"></div>
     <div class="grid2" style="margin-top:8px"><label class="tlbl">Throw-in<input type="time" data-f="throwIn" value="${esc(M.throwIn)}"></label><label class="tlbl">Meet-up<input type="time" data-f="meetUp" value="${esc(M.meetUp)}"></label></div>
     ${M.meetAuto&&M.throwIn?'<div class="small muted" style="margin-top:4px;text-align:right">Meet-up defaults to ½ hour before throw-in</div>':''}
@@ -1023,7 +1035,7 @@ function matchView(){
         ${ui.availMsg?`<div class="warnbox" style="margin-bottom:0">${ui.availMsg}</div>`:''}
       </details>
       <p class="small muted" style="margin:-4px 0 4px">Tick who turned up. For each player here:</p>
-      <div class="key"><div><span class="kb">B</span>Rotation player — shares the bench time</div><div><span class="kb">🔒</span>Stays in one position</div><div><span class="kb">⏱</span>Arrives late or goes off injured</div></div>${rotationLine(M,ps)}`;
+      <div class="key"><div><span class="kb">S</span>Sub — shares the bench time with the other subs</div><div><span class="kb">🔒</span>Stays in one position</div><div><span class="kb">⏱</span>Arrives late or goes off injured</div></div>${rotationLine(M,ps)}`;
   if(!ps.length)h+=`<div class="empty-state">Add players on the Panel tab first.</div>`;
   const pl=periodList(M);
   ps.forEach(p=>{
@@ -1031,7 +1043,7 @@ function matchView(){
     const timed=M.late[p.id]||(M.injured[p.id]!==undefined&&M.injured[p.id]!=='');
     h+=`<div class="att ${on?'':'absent'}"><button class="who" data-a="present" data-id="${p.id}"><span class="tick ${on?'on':''}">${on?'✓':''}</span><span class="grow" style="min-width:0"><span class="nm" style="display:block">${esc(p.name)}</span>${on||M.rsvp[p.id]?`<span class="small" style="display:block;margin-top:2px">${M.rsvp[p.id]?rsvpTag(M.rsvp[p.id])+' ':''}${on?posTags(p):''}</span>`:''}</span></button>
       ${on?`
-      <button class="iconbtn ${M.benchStart[p.id]?'on2':''}" data-a="bench" data-id="${p.id}" aria-label="Rotation player: shares the bench time">B</button>
+      <button class="iconbtn ${M.benchStart[p.id]?'on2':''}" data-a="bench" data-id="${p.id}" aria-label="Sub: shares the bench time">S</button>
       <button class="iconbtn ${M.lock[p.id]?'on4':''}" data-a="lock" data-id="${p.id}" aria-label="Stays in one position">🔒</button>
       <button class="iconbtn ${timed?'on3':''}" data-a="timing" data-id="${p.id}" aria-label="Late or injured">⏱</button>`:''}</div>`;
     if(on&&ui.timing===p.id){
@@ -1047,12 +1059,12 @@ function matchView(){
 function planView(){
   const M=state.match,P=derive();
   if(!state.panel.players.length||!P.present.length){
-    return `<div class="card"><div class="empty-state"><div class="big">Nothing to plan yet</div>${!state.panel.players.length?'Add your panel first.':'Tick who is here on the <b>Here today</b> tab.'}<br><br><button class="btn" data-a="tab" data-v="${state.panel.players.length?'match':'panel'}">${state.panel.players.length?'Go to Here today':'Go to Panel'}</button></div></div>`;
+    return `<div class="card"><div class="empty-state"><div class="big">Nothing to plan yet</div>${!state.panel.players.length?'Add your panel first.':'Tick who is here on the <b>Match setup</b> tab.'}<br><br><button class="btn" data-a="tab" data-v="${state.panel.players.length?'match':'panel'}">${state.panel.players.length?'Go to Match setup':'Go to Panel'}</button></div></div>`;
   }
   const dateTxt=M.date?new Date(M.date+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}):'';
   let h=`<div class="plantitle"><div class="pt">${M.opp?'vs '+esc(M.opp):'Match plan'}</div><div class="small muted">${dateTxt?esc(dateTxt)+' · ':''}${P.slots.length}-a-side · 2×${M.half} mins</div>${timesText(M)?`<div class="small" style="font-weight:700;margin-top:2px">${esc(timesText(M))}</div>`:''}${M.selName?`<div class="small" style="margin-top:2px">📁 <b>${esc(M.selName)}</b></div>`:''}</div>`;
-  h+=`<div class="card" style="padding:10px 14px"><div class="lbl">Team size</div>
-    <div class="seg">${[7,9,11,13,15].map(n=>`<button class="${M.size===n?'on':''}" data-a="size" data-v="${n}">${n}</button>`).join('')}</div>${formationControl()}</div>`;
+  h+=`<div class="card fold" style="padding:0"><button class="foldhead" data-a="formFold" aria-expanded="${ui.formOpen?'true':'false'}"><span><b>Team</b> · ${M.size}-a-side · ${M.form.join('-')}</span><span class="chev">${ui.formOpen?'▴':'▾'}</span></button>
+    ${ui.formOpen?`<div style="padding:0 14px 12px"><div class="lbl">Team size</div><div class="seg">${[7,9,11,13,15].map(n=>`<button class="${M.size===n?'on':''}" data-a="size" data-v="${n}">${n}</button>`).join('')}</div>${formationControl()}</div>`:''}</div>`;
   const subsN=P.timeline.reduce((a,e)=>a+e.items.filter(i=>i.kind==='sub'||i.kind==='fill').length,0);
   h+=`<div class="summary" style="margin-top:8px">
     <div class="stat"><b>${P.present.length}</b><span>here</span></div>
@@ -1118,8 +1130,6 @@ function sheetView(){
           ${ui.delSave===e.id?`<button class="btn warn sm" data-a="delSaveYes" data-v="${e.id}">Delete</button><button class="btn alt sm" data-a="delSaveNo">Keep</button>`
             :`<button class="btn sm" data-a="openSave" data-v="${e.id}">Open</button><button class="iconbtn" data-a="delSave" data-v="${e.id}" aria-label="Delete">🗑</button>`}</div></li>`;}).join('')}</ul>
       <p class="small muted">Saved on this phone only. Before 🪄, opening a plan or starting a new match, your current plan is auto-saved (last 5 kept). ↶ also undoes opening a plan.</p>
-      <div class="card" style="margin:12px 0 10px;background:#fff6f3"><b>New match</b><p class="small muted" style="margin:4px 0 8px">Clears who's here, B/🔒 marks, late/injured, times, ticks and the plan. Keeps the panel, settings and saved plans. Your current plan is auto-saved first.</p>
-        ${ui.confirmReset?`<div class="row"><span class="grow small">Clear everything for a new match?</span><button class="btn alt sm" data-a="resetNo">Cancel</button><button class="btn warn sm" data-a="resetYes">Clear</button></div>`:`<button class="btn alt" data-a="reset">Start a new match</button>`}</div>
       <button class="btn alt wide" data-a="sheetClose">Close</button>`;
   }else if(S.mode==='image'){
     const canShare=!!(ui.imgFile&&navigator.canShare&&navigator.canShare({files:[ui.imgFile]}));
@@ -1128,20 +1138,25 @@ function sheetView(){
       <div class="row" style="margin-top:10px">${canShare?`<button class="btn grow" data-a="imgShare">Share…</button>`:`<span class="small muted grow">Press and hold the picture to save or share it.</span>`}<button class="btn alt" data-a="sheetClose">Close</button></div>`;
   }else if(S.mode==='menu'){
     const it=(a,ic,t,d)=>`<button class="menuitem" data-a="${a}"><span class="mi-ic">${ic}</span><span><b>${t}</b><br><span class="small muted">${d}</span></span></button>`;
-    body=it('send','📲','Send to another phone','A link to your plan. They can save it to their Plans or use it instead of theirs')
+    body=it('send','📲','Send to another phone','Your plan as a file or a link. They can save it to their Plans or use it instead of theirs')
       +it('image','📷','Pitch as a picture','The pitch as it shows now, with the opposition and date')
       +it('whatsapp','💬','Plan as text','Starting team, who\'s off each quarter, subs and minutes')
       +it('copyPanel','📋','Panel list','Names and positions — paste into Add player(s) on another phone')
-      +it('pasteOpen','⬇️','Load from a link','Paste a link another mentor sent you')
+      +it('pasteOpen','⬇️','Load a plan from another mentor','Open a plan file or paste a link they sent you')
+      +it('shareApp','🔗','Share the app','Just the app\'s address — no team details')
+      +`<a class="menuitem" href="${FEEDBACK_URL}" target="_blank" rel="noopener"><span class="mi-ic">✍️</span><span><b>Send feedback</b><br><span class="small muted">Tell us what works and what doesn't (opens a short form)</span></span></a>`
       +`<button class="btn alt wide" style="margin-top:8px" data-a="sheetClose">Close</button>`;
   }else if(S.mode==='paste'){
-    body=`<textarea id="sheetText" data-f="pasteCode" placeholder="Paste the link or code here">${esc(ui.pasteCode||'')}</textarea>
+    body=`<label class="btn wide" style="display:block;text-align:center;margin-bottom:10px">📄 Open a plan file<input type="file" accept=".json,application/json,text/plain" data-f="planFile" hidden></label>
+    <div class="small muted" style="margin:0 0 6px">…or paste a link</div>
+    <textarea id="sheetText" data-f="pasteCode" placeholder="Paste the link here" style="min-height:90px">${esc(ui.pasteCode||'')}</textarea>
     <div class="row" style="margin-top:10px"><button class="btn grow" data-a="pasteLoad">Load it</button><button class="btn alt" data-a="sheetClose">Cancel</button></div>`;
   }else if(S.mode==='confirm'){
     body=`<div class="row" style="margin-top:6px"><button class="btn grow" data-a="importYes">Load it on this phone</button><button class="btn alt" data-a="sheetClose">Cancel</button></div>`;
   }else{
     body=`<textarea readonly id="sheetText">${esc(S.text)}</textarea>
-    <div class="row" style="margin-top:10px"><button class="btn grow" data-a="sheetCopy">Copy</button>${S.wa?`<a class="btn acc" style="text-decoration:none" href="${esc(S.wa)}" target="_blank" rel="noopener">Open WhatsApp</a>`:''}<button class="btn alt" data-a="sheetClose">Close</button></div>`;
+    ${S.file?`<button class="btn wide" data-a="sharePlanFile" style="margin-top:10px">📄 Share as a file…</button>`:''}
+    <div class="row" style="margin-top:10px"><button class="btn grow ${S.file?'alt':''}" data-a="sheetCopy">Copy</button>${S.wa?`<a class="btn acc" style="text-decoration:none" href="${esc(S.wa)}" target="_blank" rel="noopener">Open WhatsApp</a>`:''}<button class="btn alt" data-a="sheetClose">Close</button></div>`;
   }
   return `<div class="sheet-bg" data-a="sheetBg"><div class="sheet"><h2 style="font-family:var(--head);margin:0 0 8px">${esc(S.title)}</h2>
     <p class="small muted" style="margin-top:0">${S.noteHtml||esc(S.note||'')}</p>${body}</div></div>`;
@@ -1152,8 +1167,17 @@ const HOME_URL='https://nmmh.github.io/gaa-planner/';
 function shareBase(){return (location.protocol.indexOf('http')===0&&!/claude/i.test(location.hostname))?location.origin+location.pathname:HOME_URL;}
 function b64u(bytes){let s='';for(let i=0;i<bytes.length;i++)s+=String.fromCharCode(bytes[i]);return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
 function unb64u(str){str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';const bin=atob(str);return Uint8Array.from(bin,c=>c.charCodeAt(0));}
+// only what another phone needs: players who are here or in the plan, and no empty or local-only fields
+function compactState(){
+  const M=JSON.parse(JSON.stringify(state.match)),keep=new Set(Object.keys(M.present));
+  if(M.plan&&Array.isArray(M.plan.lineups))M.plan.lineups.forEach(lu=>lu.forEach(id=>{if(id)keep.add(id);}));
+  ['done','rsvp','moves','sitOut','anchor'].forEach(k=>delete M[k]);
+  Object.keys(M).forEach(k=>{const v=M[k];if(v===''||v===null||(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length))delete M[k];});
+  const players=state.panel.players.filter(p=>keep.has(p.id)).map(p=>{const o={id:p.id,name:p.name};if(p.lines&&p.lines.length)o.lines=p.lines;if(p.side&&p.side!=='E')o.side=p.side;return o;});
+  return {v:1,panel:{players},match:M};
+}
 async function encodeState(){
-  const json=JSON.stringify({v:1,panel:state.panel,match:state.match});
+  const json=JSON.stringify(compactState());
   if(window.CompressionStream){try{const buf=await new Response(new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return 'z'+b64u(new Uint8Array(buf));}catch(e){}}
   return 'j'+b64u(new TextEncoder().encode(json));
 }
@@ -1167,7 +1191,10 @@ async function decodeState(code){
 async function sendToPhone(){
   const code=await encodeState();const link=shareBase()+'#s='+code;
   const M=state.match;const msg=`📋 ${M.opp?'vs '+M.opp+' – ':''}my plan${M.selName?' ('+M.selName+')':''}. Tap to open it — you can save it to your Plans:\n${link}`;
-  ui.sheet={mode:'copy',title:'Send to another phone',noteHtml:'Send this link to the other mentors. When they open it they choose <b>Save to Plans</b> or <b>Replace my current plan</b>. Send a new link after you change something.',text:msg,wa:'https://wa.me/?text='+encodeURIComponent(msg)};
+  ui.planFile=null;
+  try{const name=('plan-'+(M.opp||'match')+(M.selName?'-'+M.selName:'')).replace(/[^a-z0-9]+/gi,'-').toLowerCase().slice(0,60)+'.json';
+    const f=new File([JSON.stringify(compactState())],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]}))ui.planFile=f;}catch(e){}
+  ui.sheet={mode:'copy',title:'Send to another phone',noteHtml:(ui.planFile?'<b>Share as a file</b> sends a small plan file — the other mentor saves it and opens it with <b>Share → Load a plan from another mentor</b>. Or send the link: tapping it opens the plan straight away.':'Send this link to the other mentors. Tapping it opens the plan straight away.')+' They choose <b>Save to Plans</b> or <b>Replace my current plan</b>. Send a new one after you change something.',text:msg,wa:'https://wa.me/?text='+encodeURIComponent(msg),file:!!ui.planFile};
   render();
 }
 async function offerImport(code){
@@ -1410,7 +1437,7 @@ function act(a,el){
     case 'addSide':ui.addSide=v;break;
     case 'addPlayer':{
       const n=(ui.addName||'').trim();if(!n){toast('Type a name first');const i=$('#addName');if(i)i.focus();return;}
-      state.panel.players.push({id:uid(),name:n.slice(0,60),lines:ui.addLines.slice(),side:ui.addSide});
+      state.panel.players.push({id:uid(),name:n.slice(0,60),lines:ui.addLines.slice(),side:ui.addSide});try{localStorage.removeItem(PANEL_BK_KEY);}catch(e){}
       ui.addName='';ui.addLines=[];ui.addSide='E';persist('panel');render();toast('Added '+n);const i=$('#addName');if(i)i.focus();return;}
     case 'bulkToggle':ui.bulkOpen=!ui.bulkOpen;return;
     case 'bulkAdd':{const ps=parseBulk(ui.bulk||'');if(!ps.length){toast('Nothing to add');return;}
@@ -1492,9 +1519,20 @@ function act(a,el){
     case 'sheetCopy':{const ta=$('#sheetText');if(ta){ta.focus();ta.select();}try{navigator.clipboard.writeText(ui.sheet.text).then(()=>toast('Copied'),()=>toast('Text selected — use Copy'));}catch(e){toast('Text selected — use Copy');}return;}
     case 'sheetClose':ui.sheet=null;ui.pending=null;ui.incoming=null;break;
     case 'send':sendToPhone();return;
+    case 'sharePlanFile':if(ui.planFile)navigator.share({files:[ui.planFile],title:ui.planFile.name}).catch(()=>{});return;
+    case 'shareApp':{const url=location.protocol.indexOf('http')===0&&!/claude/i.test(location.hostname)?location.origin+location.pathname:HOME_URL;
+      const msg=`Gaelic Games Match Planner — a free tool for picking teams and planning fair subs: ${url}`;
+      ui.sheet={mode:'copy',title:'Share the app',noteHtml:'Just the app\'s address — no team details. Mentors start with an empty panel; send them your plan separately if they need it.',text:msg,wa:'https://wa.me/?text='+encodeURIComponent(msg)};break;}
+    case 'formFold':ui.formOpen=!ui.formOpen;break;
+    case 'removeAll':ui.confirmRemoveAll=true;break;
+    case 'removeAllNo':ui.confirmRemoveAll=false;break;
+    case 'removeAllYes':{try{localStorage.setItem(PANEL_BK_KEY,JSON.stringify(state.panel));}catch(e){}
+      state.panel={players:[]};['present','lock','benchStart','late','injured','rsvp'].forEach(k=>M[k]={});M.plan=null;M.done={};
+      ui.confirmRemoveAll=false;ui.editing=null;persist('panel');persist('match');toast('All players removed');break;}
+    case 'restorePanel':{const bk=panelBackup();if(bk){state.panel=normPanel(bk);persist('panel');try{localStorage.removeItem(PANEL_BK_KEY);}catch(e){}toast(`Restored ${state.panel.players.length} players`);}break;}
     case 'shareMenu':ui.sheet={mode:'menu',title:'Share',note:'Send to the other mentors, or load what they sent you.'};break;
     case 'addOpen':ui.addOpen=!ui.addOpen;if(!ui.addOpen)ui.panelMsg='';break;
-    case 'pasteOpen':ui.pasteCode='';ui.sheet={mode:'paste',title:'Load from another phone',note:'Paste the link (or code) another mentor sent you.'};break;
+    case 'pasteOpen':ui.pasteCode='';ui.sheet={mode:'paste',title:'Load a plan from another mentor',note:'Open the plan file they sent you (save it from WhatsApp first), or paste their link.'};break;
     case 'pasteLoad':offerImport(ui.pasteCode||'');return;
     case 'importYes':if(ui.pending){undoStack=[];redoStack=[];state.panel=ui.pending.panel;state.match=ui.pending.match;ui.pending=null;ui.sheet=null;ui.sel=null;ui.view=0;persist('panel');persist('match');ui.tab='plan';toast('Plan loaded');}break;
     case 'sheetBg':if(curEvent&&el===curEvent.target){ui.sheet=null;break;}return;
@@ -1526,6 +1564,7 @@ function onChange(e){
   if(f==='date'){M.date=el.value;persist('match');render();}
   else if(f==='throwIn'){M.throwIn=el.value||'';if(M.meetAuto)M.meetUp=addMins(M.throwIn,-30);persist('match');render();}
   else if(f==='meetUp'){M.meetUp=el.value||'';M.meetAuto=!M.meetUp;if(M.meetAuto)M.meetUp=addMins(M.throwIn,-30);persist('match');render();}
+  else if(f==='planFile'){readFile(el,txt=>{try{const o=JSON.parse(txt);offerImport('j'+b64u(new TextEncoder().encode(JSON.stringify(o))));}catch(e){toast("That file isn't a plan from this app");}});}
   else if(f==='rsvpPanel'||f==='rsvpMatch'){readFile(el,txt=>{const r=parseRSVP(txt);
     if(!r||!r.people.length){toast("That doesn't look like an RSVP report");return;}
     if(f==='rsvpPanel')ui.panelMsg=applyRSVP(r,false);else ui.rsvpMsg=applyRSVP(r,true);render();});}

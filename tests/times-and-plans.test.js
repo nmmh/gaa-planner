@@ -44,3 +44,36 @@ test('tapping anywhere on a substitution row ticks it',t=>{
   const row=app.d.querySelector('.tickrow .txt');row.dispatchEvent(new app.w.MouseEvent('click',{bubbles:true}));
   assert.equal(app.json('Object.keys(state.match.done).length'),1);
 });
+
+const hasQW=app=>app.run("typeof compactState==='function'");
+test('remove all players, then restore them',t=>{
+  const app=loadApp();if(!hasQW(app))return t.skip('not in this version');
+  setupMatch(app,{n:16});app.run(`wand();ui.tab='panel';render()`);
+  app.click('[data-a=removeAll]');app.click('[data-a=removeAllYes]');
+  assert.equal(app.json('state.panel.players.length'),0);assert.equal(app.json('state.match.plan'),null);
+  app.click('[data-a=restorePanel]');assert.equal(app.json('state.panel.players.length'),16);
+});
+test('links only carry players who are here or in the plan',async t=>{
+  const app=loadApp();if(!hasQW(app))return t.skip('not in this version');
+  setupMatch(app,{n:20});app.run(`[16,17,18,19].forEach(i=>delete state.match.present[state.panel.players[i].id]);wand()`);
+  const before=app.run('JSON.stringify({v:1,panel:state.panel,match:state.match}).length'),after=app.run('JSON.stringify(compactState()).length');
+  assert.ok(after<before,`compact ${after} vs ${before}`);
+  const d=JSON.parse(await app.run(`encodeState().then(decodeState).then(x=>JSON.stringify(x))`));
+  assert.equal(d.panel.players.length,16);
+  assert.deepEqual(d.match.plan.lineups,app.json('state.match.plan.lineups'));
+});
+test('plan file opens like a link',async t=>{
+  const app=loadApp();if(!hasQW(app))return t.skip('not in this version');
+  setupMatch(app,{n:14});app.run(`state.match.opp='File Rovers';wand()`);
+  const txt=app.run('JSON.stringify(compactState())');
+  const b=loadApp();b.run(`offerImport('j'+b64u(new TextEncoder().encode(${JSON.stringify(txt)})))`);await new Promise(r=>setTimeout(r,150));
+  assert.match(b.d.querySelector('.sheet').textContent,/File Rovers/);
+});
+test('Match setup naming, S for sub, New match at the top, feedback link',t=>{
+  const app=loadApp();if(!hasQW(app))return t.skip('not in this version');
+  setupMatch(app,{n:14});app.run(`ui.tab='match';render()`);
+  assert.match(app.d.querySelector('nav').textContent,/Match setup/);
+  assert.equal(app.d.querySelector('[data-a=bench]').textContent.trim(),'S');
+  const main=app.d.querySelector('main');assert.ok(main.firstElementChild.querySelector('[data-a=reset]'),'New match should be at the top');
+  assert.ok(app.d.querySelector('footer a[href*="forms.gle"]'));
+});
