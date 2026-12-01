@@ -20,7 +20,10 @@ function check(app,label){
   // B rotation: when more players are marked B than there are bench places, only B players ever sit out
   const avail=P.present.filter(id=>inj[id]===undefined);const benchN=avail.length-P.L[0].length;
   const bIds=Object.keys(bench).filter(id=>avail.includes(id));
-  if(benchN>0&&bIds.length>benchN)P.L.forEach((lu,i)=>{
+  // new rule (sub times): S players cover the bench alone only if each sitting out half the match is enough
+  const newRule=app.run("typeof periodRange==='function'");
+  const covers=newRule?bIds.length*0.5>=benchN:bIds.length>benchN;
+  if(benchN>0&&bIds.length&&covers)P.L.forEach((lu,i)=>{
     avail.forEach(id=>{const arrived=!late[id]||late[id]<=P.bounds[i];
       if(arrived&&!bench[id])assert.ok(lu.includes(id),`${label}: unmarked player off in period ${i}`);});
   });
@@ -74,11 +77,16 @@ test('scenario 14 for 13, 2 marked B: half a match each',()=>{
   const {P,ids}=scenario([13,5]);assert.deepEqual(minsOf(P,ids,[13,5]),[25,25]);
   assert.ok(P.warn.some(w=>/under half/.test(w))===false,'exactly half is not under half');
 });
-test('scenario 14 for 13, 1 marked B: falls back to everyone rotating, with a warning',()=>{
-  const {P,ids}=scenario([13]);
-  assert.ok(P.mins[ids[13]]>0,'the B player must get on');
-  assert.ok(P.warn.some(w=>/everyone rotates/.test(w)));
-  assert.ok(P.off[0].includes(ids[13]),'B starts on the bench in the fallback');
+test('scenario 14 for 13, 1 marked S: the sub sits out about half, two others sit out once',()=>{
+  const {app,P,ids}=scenario([13]);
+  if(app.run("typeof periodRange==='function'")){
+    assert.equal(P.mins[ids[13]],25,'the S player sits out half the match');
+    const others=ids.filter((_,i)=>i!==13).map(id=>P.mins[id]).sort((a,b)=>a-b);
+    assert.deepEqual(others.slice(0,3),[37.5,37.5,50],'two others sit out one sub time each');
+    assert.ok(!P.warn.some(w=>/everyone rotates/.test(w)));
+  }else{
+    assert.ok(P.mins[ids[13]]>0);assert.ok(P.warn.some(w=>/everyone rotates/.test(w)));
+  }
 });
 test('scenario 14 for 13, no B: everyone rotates as before',()=>{
   const {P}=scenario([]);const m=Object.values(P.mins).sort((a,b)=>a-b);
